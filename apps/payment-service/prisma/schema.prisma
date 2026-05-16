@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  MANUAL
+}
+
+model Payment {
+  id          String          @id @default(cuid())
+  orderId     String
+  userId      String
+  amount      Decimal         @db.Decimal(10, 2)
+  currency    String          @default("USD")
+  status      PaymentStatus   @default(PENDING)
+  provider    PaymentProvider @default(STRIPE)
+
+  providerPaymentId       String?
+  providerPaymentIntentId String?
+  providerCustomerId      String?
+  providerChargeId        String?
+
+  failureCode    String?
+  failureMessage String?
+
+  refundId     String?
+  refundReason String?
+  refundedAt   DateTime?
+
+  metadata Json?
+
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+  @@index([providerPaymentId])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id              String   @id @default(cuid())
+  provider        String
+  eventType       String
+  providerEventId String   @unique
+  payload         Json
+  processed       Boolean  @default(false)
+  processedAt     DateTime?
+  error           String?
+
+  createdAt DateTime @default(now())
+
+  @@index([providerEventId])
+  @@index([processed])
+  @@map("webhook_events")
+}
